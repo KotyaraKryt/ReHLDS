@@ -163,6 +163,16 @@ qboolean SZ_HasSpace(sizebuf_t *buf, int length);
 qboolean SZ_HasSpaceToRead(const sizebuf_t *buf, int length);
 qboolean SZ_HasSomethingToRead(const sizebuf_t *buf, int length);
 void *SZ_GetSpace(sizebuf_t *buf, int length);
+
+// RELDIAG: тег источника записи в reliable-буферы (см. common.cpp)
+extern int g_RelDiagTag;
+#define RELDIAG_TAG_USERINFO   0x1000001
+#define RELDIAG_TAG_RESOURCES  0x1000002
+#define RELDIAG_TAG_SPAWN      0x1000003
+#define RELDIAG_TAG_SERVERINFO 0x1000004
+#define RELDIAG_TAG_USERREG    0x1000005
+#define RELDIAG_TAG_RELDG      0x1000006
+struct RelDiagScope { int prev; explicit RelDiagScope(int t) : prev(g_RelDiagTag) { g_RelDiagTag = t; } ~RelDiagScope() { g_RelDiagTag = prev; } };
 void SZ_Write(sizebuf_t *buf, const void *data, int length);
 void SZ_Print(sizebuf_t *buf, const char *data);
 

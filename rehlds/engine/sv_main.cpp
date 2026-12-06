@@ -1112,6 +1112,7 @@ void EXT_FUNC SV_SendServerinfo_mod(sizebuf_t *msg, IGameClient* cl)
 
 void SV_SendServerinfo(sizebuf_t *msg, client_t *client)
 {
+	RelDiagScope _rd(RELDIAG_TAG_SERVERINFO);
 	g_RehldsHookchains.m_SV_SendServerinfo.callChain(SV_SendServerinfo_mod, msg, GetRehldsApiClient(client));
 }
 
@@ -1226,6 +1227,7 @@ void SV_SendServerinfo_internal(sizebuf_t *msg, client_t *client)
 
 void SV_SendResources(sizebuf_t *msg)
 {
+	RelDiagScope _rd(RELDIAG_TAG_RESOURCES);
 	g_RehldsHookchains.m_SV_SendResources.callChain(SV_SendResources_internal, msg);
 }
 
@@ -1401,6 +1403,7 @@ void SV_WriteClientdataToMessage(client_t *client, sizebuf_t *msg)
 
 void SV_WriteSpawn(sizebuf_t *msg)
 {
+	RelDiagScope _rd(RELDIAG_TAG_SPAWN);
 	int i = 0;
 	client_t *client = g_psvs.clients;
 
@@ -1516,6 +1519,7 @@ void SV_WriteSpawn(sizebuf_t *msg)
 
 void SV_SendUserReg(sizebuf_t *msg, UserMsg *pUserMsgs)
 {
+	RelDiagScope _rd(RELDIAG_TAG_USERREG);
 	if (!pUserMsgs)
 		return;
 
@@ -4127,6 +4131,7 @@ int SV_CalcPing(client_t *cl)
 
 void EXT_FUNC SV_WriteFullClientUpdate_internal(IGameClient *client, char *info, size_t maxlen, sizebuf_t *sb, IGameClient *receiver)
 {
+	RelDiagScope _rd(RELDIAG_TAG_USERINFO);
 	client_t* cl = client->GetClient();
 
 #if !defined(REHLDS_FIXES) && !defined(REHLDS_OPT_PEDANTIC)
@@ -5205,6 +5210,7 @@ void SV_UpdateToReliableMessages(void)
 	bool svReliableCompressed = false;
 #endif
 
+	RelDiagScope _rdMerge(RELDIAG_TAG_RELDG);
 	// Send broadcast data
 	for (i = 0; i < g_psvs.maxclients; i++)
 	{

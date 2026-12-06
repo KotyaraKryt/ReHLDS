@@ -2237,6 +2237,7 @@ void WriteMessageToBuffer(qboolean isVariableLengthMsg, sizebuf_t *buf)
 
 void EXT_FUNC PF_MessageEnd_I(void)
 {
+	RelDiagScope _rd((gMsgDest << 16) | (gMsgType & 0xFFFF));
 	qboolean isVariableLengthMsg = FALSE;
 
 	if (!gMsgStarted)
