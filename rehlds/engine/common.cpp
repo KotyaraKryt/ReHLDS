@@ -1192,7 +1192,7 @@ qboolean SZ_HasSomethingToRead(const sizebuf_t *buf, int length)
 // ---------------------------------------------------------------------------
 // RELDIAG: диагностика переполнения reliable-канала клиента (только лог, логику не меняет).
 // Каждая запись в netchan.message клиента и в reliable_datagram попадает в кольцо
-// (время, тег, байты). В момент переполнения пишем в reldiag.log: кто, сколько в буфере
+// (время, тег, байты). В момент переполнения пишем в <gamedir>/logs/reldiag.log: кто, сколько в буфере
 // и какие сообщения заняли место за последние 10 секунд.
 // ---------------------------------------------------------------------------
 int g_RelDiagTag = 0;
@@ -1229,7 +1229,7 @@ void RelDiag_TagName(int tag, char *out, size_t outsz)
 	else Q_snprintf(out, outsz, "msg#%d[%s]", id, dn);
 }
 
-void RelDiag_Aggregate(const rd_entry_t *arr, int n, int head, double now, FILE *f, const char *title)
+void RelDiag_Aggregate(const rd_entry_t *arr, int n, int head, double now, FileHandle_t f, const char *title)
 {
 	struct agg_t { int tag; int cnt; int bytes; } a[48];
 	int na = 0, total = 0, totalb = 0;
@@ -1250,13 +1250,13 @@ void RelDiag_Aggregate(const rd_entry_t *arr, int n, int head, double now, FILE 
 	for (int i = 0; i < na; i++)
 		for (int j = i + 1; j < na; j++)
 			if (a[j].bytes > a[i].bytes) { agg_t t = a[i]; a[i] = a[j]; a[j] = t; }
-	fprintf(f, "  %s: записей %d, байт %d. Топ по байтам:", title, total, totalb);
+	FS_FPrintf(f, "  %s: записей %d, байт %d. Топ по байтам:", title, total, totalb);
 	for (int i = 0; i < na && i < 12; i++)
 	{
 		char nm[64]; RelDiag_TagName(a[i].tag, nm, sizeof(nm));
-		fprintf(f, " %s=%dб/%dшт", nm, a[i].bytes, a[i].cnt);
+		FS_FPrintf(f, " %s=%dб/%dшт", nm, a[i].bytes, a[i].cnt);
 	}
-	fprintf(f, "\n");
+	FS_FPrintf(f, "\n");
 }
 
 int RelDiag_ClientIndex(sizebuf_t *buf)
@@ -1272,19 +1272,23 @@ int RelDiag_ClientIndex(sizebuf_t *buf)
 
 void RelDiag_Report(int idx, sizebuf_t *buf, int length, const char *why)
 {
-	FILE *f = fopen("reldiag.log", "a");
+	// Рядом с обычными логами движка: у хостинга доступна только папка мода
+	char path[] = "logs/reldiag.log";
+	COM_FixSlashes(path);
+	COM_CreatePath(path);
+	FileHandle_t f = FS_OpenPathID(path, "a", "GAMECONFIG");
 	if (!f) return;
 	client_t *cl = &g_psvs.clients[idx];
 	double now = realtime;
 	time_t tt = time(NULL); struct tm *tmv = localtime(&tt);
 	char ts[32]; strftime(ts, sizeof(ts), "%m/%d/%Y - %H:%M:%S", tmv);
 	char tn[64]; RelDiag_TagName(g_RelDiagTag, tn, sizeof(tn));
-	fprintf(f, "L %s: %s \"%s\" slot %d, карта %s, %d с карты, активных клиентов %d. В буфере %d из %d байт, пишется ещё %d (источник: %s). netchan: out_seq %d, ack %d, fragments_in_flight %s\n",
+	FS_FPrintf(f, "L %s: %s \"%s\" slot %d, карта %s, %d с карты, слотов %d. В буфере %d из %d байт, пишется ещё %d (источник: %s). netchan: out_seq %d, ack %d, fragments_in_flight %s\n",
 		ts, why, cl->name, idx + 1, g_psv.name, (int)g_psv.time, g_psvs.maxclients, buf->cursize, buf->maxsize, length, tn,
 		cl->netchan.outgoing_sequence, cl->netchan.incoming_acknowledged, cl->netchan.fragbufs[FRAG_NORMAL_STREAM] ? "да" : "нет");
 	RelDiag_Aggregate(g_rdClient[idx].e, RD_RING, g_rdClient[idx].head, now, f, "лично клиенту (netchan.message) за 10 с");
 	RelDiag_Aggregate(g_rdBcast, RD_BCAST_RING, g_rdBcastHead, now, f, "общий reliable_datagram (MSG_ALL и т.п.) за 10 с");
-	fclose(f);
+	FS_Close(f);
 }
 } // namespace
 
